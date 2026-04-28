@@ -469,7 +469,7 @@ def build_web_page(
     }}
     .slider-row {{
       display: grid;
-      grid-template-columns: 34px minmax(0, 1fr) 70px;
+      grid-template-columns: 34px minmax(0, 1fr) 70px 34px;
       align-items: center;
       gap: 8px;
       margin: 11px 0;
@@ -506,6 +506,19 @@ def build_web_page(
       cursor: pointer;
     }}
     button:hover {{ background: #eef2f6; }}
+    .remove-level {{
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      font-size: 18px;
+      line-height: 1;
+      color: #8a3030;
+    }}
+    .remove-level:disabled {{
+      color: #a9b0b8;
+      cursor: not-allowed;
+      background: #f3f5f7;
+    }}
     .stats {{
       border-top: 1px solid var(--border);
       padding-top: 16px;
@@ -807,6 +820,13 @@ def build_web_page(
       number.step = "0.01";
       number.value = range.value;
 
+      const removeButton = document.createElement("button");
+      removeButton.type = "button";
+      removeButton.className = "remove-level";
+      removeButton.textContent = "-";
+      removeButton.title = "Remove this alphabet value";
+      removeButton.setAttribute("aria-label", `Remove alphabet value a${{index + 1}}`);
+
       function syncFromRange() {{
         number.value = Number(range.value).toFixed(3).replace(/\\.0+$/, "");
         render();
@@ -822,16 +842,43 @@ def build_web_page(
 
       range.addEventListener("input", syncFromRange);
       number.addEventListener("change", syncFromNumber);
+      removeButton.addEventListener("click", () => removeSlider(row));
 
-      row.append(label, range, number);
+      row.append(label, range, number, removeButton);
       slidersContainer.appendChild(row);
-      sliderState.push({{ range, number, defaultValue: initialValue }});
+      sliderState.push({{ row, label, range, number, removeButton, defaultValue: initialValue }});
+      updateSliderLabels();
+    }}
+
+    function updateSliderLabels() {{
+      sliderState.forEach((item, index) => {{
+        const labelText = `a${{index + 1}}`;
+        item.label.textContent = labelText;
+        item.label.setAttribute("for", item.range.id);
+        item.removeButton.setAttribute("aria-label", `Remove alphabet value ${{labelText}}`);
+        item.removeButton.disabled = sliderState.length <= 1;
+      }});
+    }}
+
+    function removeSlider(row) {{
+      if (sliderState.length <= 1) {{
+        return;
+      }}
+      const index = sliderState.findIndex((item) => item.row === row);
+      if (index === -1) {{
+        return;
+      }}
+      sliderState.splice(index, 1);
+      row.remove();
+      updateSliderLabels();
+      render();
     }}
 
     function rebuildSliders(levels) {{
       slidersContainer.replaceChildren();
       sliderState.length = 0;
       levels.forEach((level, index) => addSlider(index, level));
+      updateSliderLabels();
     }}
 
     function refreshModeControls() {{
