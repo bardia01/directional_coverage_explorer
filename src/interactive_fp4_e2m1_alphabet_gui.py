@@ -396,7 +396,7 @@ def build_web_page(
       min-width: 0;
       padding: 22px 24px 24px;
       display: grid;
-      grid-template-rows: auto auto;
+      grid-template-rows: auto auto auto;
       align-content: start;
       gap: 18px;
     }}
@@ -414,6 +414,26 @@ def build_web_page(
       aspect-ratio: 1;
       justify-self: center;
       display: block;
+    }}
+    .error-metric {{
+      justify-self: center;
+      text-align: center;
+    }}
+    .error-label {{
+      color: var(--muted);
+      font-size: 15.5px;
+      font-weight: 700;
+      letter-spacing: 0;
+      text-transform: uppercase;
+    }}
+    .error-value {{
+      color: var(--blue);
+      font-size: clamp(36px, 6vw, 73px);
+      font-weight: 800;
+      letter-spacing: 0;
+      line-height: 0.95;
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
     }}
     aside {{
       border-left: 1px solid var(--border);
@@ -569,6 +589,10 @@ def build_web_page(
     <section class="plot-panel">
       <h1>Directional Coverage Explorer</h1>
       <svg id="plot" viewBox="0 0 900 900" role="img" aria-label="Directional coverage plot"></svg>
+      <div id="error-metric" class="error-metric" aria-live="polite">
+        <div class="error-label">Worst-case directional error</div>
+        <div id="error-value" class="error-value">n/a</div>
+      </div>
     </section>
     <aside>
       <div class="section-title">Alphabet mode</div>
@@ -608,6 +632,7 @@ def build_web_page(
     const slidersContainer = document.getElementById("sliders");
     const levelTitle = document.getElementById("level-title");
     const svg = document.getElementById("plot");
+    const errorValue = document.getElementById("error-value");
     const stats = document.getElementById("stats");
     const warning = document.getElementById("warning");
     const sliderState = [];
@@ -676,6 +701,38 @@ def build_web_page(
       return {{ alphabet, scaledAlphabet, unitVectors, rawVectors, scaledRaw, rawVectorCount }};
     }}
 
+    function angularCoverageStats(unitVectors) {{
+      if (unitVectors.length === 0) {{
+        return {{ largestGapDegrees: null, worstErrorDegrees: null }};
+      }}
+
+      const fullCircle = 2 * Math.PI;
+      const angles = unitVectors
+        .map(([ux, uy]) => {{
+          const angle = Math.atan2(uy, ux);
+          return angle < 0 ? angle + fullCircle : angle;
+        }})
+        .sort((a, b) => a - b);
+
+      let largestGap = fullCircle;
+      if (angles.length > 1) {{
+        largestGap = 0;
+        for (let index = 0; index < angles.length; index += 1) {{
+          const current = angles[index];
+          const next = angles[(index + 1) % angles.length];
+          const gap = index === angles.length - 1
+            ? next + fullCircle - current
+            : next - current;
+          largestGap = Math.max(largestGap, gap);
+        }}
+      }}
+
+      return {{
+        largestGapDegrees: largestGap * 180 / Math.PI,
+        worstErrorDegrees: largestGap * 90 / Math.PI,
+      }};
+    }}
+
     function sx(x) {{
       return ((x + LIMIT) / (2 * LIMIT)) * SIZE;
     }}
@@ -723,8 +780,13 @@ def build_web_page(
       return values.map((value) => Number(value).toPrecision(4).replace(/\\.0+$/, "")).join(", ");
     }}
 
+    function formatDegrees(value) {{
+      return value === null ? "n/a" : `${{value.toFixed(2)}} deg`;
+    }}
+
     function render() {{
       const geometry = buildGeometry(currentLevels(), alphabetMode);
+      const coverage = angularCoverageStats(geometry.unitVectors);
       svg.replaceChildren();
 
       const gridGroup = makeElement("g", {{ "stroke": "#dfe2e5", "stroke-width": "1" }});
@@ -775,10 +837,14 @@ def build_web_page(
       }}
       svg.appendChild(unitPointGroup);
 
+      errorValue.textContent = formatDegrees(coverage.worstErrorDegrees);
+
       stats.textContent = [
         `unique directions: ${{geometry.unitVectors.length}}`,
         `raw nonzero vectors: ${{geometry.rawVectorCount}}`,
         `extensions: ${{extensionCount}}`,
+        `largest angular gap: ${{formatDegrees(coverage.largestGapDegrees)}}`,
+        `worst directional error: ${{formatDegrees(coverage.worstErrorDegrees)}}`,
         `mode: ${{alphabetMode === "signed" ? "signed symmetric" : "arbitrary"}}`,
         "",
         "alphabet:",
