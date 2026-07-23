@@ -44,6 +44,45 @@
       letter-spacing: 0;
       text-align: center;
     }
+    .project-links {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: -6px;
+      font-size: 16px;
+    }
+    .project-links a {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--blue);
+      font-weight: 600;
+      line-height: 1;
+      text-decoration: none;
+      padding: 9px 14px;
+      border: 1px solid #cbd8e6;
+      border-radius: 999px;
+      background: #f7faff;
+      box-shadow: 0 1px 2px rgba(13, 58, 109, 0.06);
+      transition:
+        color 150ms ease,
+        background 150ms ease,
+        border-color 150ms ease,
+        transform 150ms ease,
+        box-shadow 150ms ease;
+    }
+    .project-links a:hover {
+      color: #092d55;
+      background: #edf5fd;
+      border-color: #9bb8d5;
+      box-shadow: 0 3px 8px rgba(13, 58, 109, 0.12);
+      transform: translateY(-1px);
+    }
+    .project-links a:focus-visible {
+      outline: 3px solid rgba(13, 58, 109, 0.25);
+      outline-offset: 2px;
+    }
     #plot {
       width: min(100%, 76vh, 920px);
       height: auto;
@@ -224,6 +263,10 @@
   <main>
     <section class="plot-panel">
       <h1>Directional Coverage Explorer</h1>
+      <div class="project-links">
+        <a href="https://arxiv.org/abs/2605.07662" target="_blank" rel="noopener noreferrer">Paper</a>
+        <a href="https://github.com/bardia01/Direction-Preserving-Number-Representations" target="_blank" rel="noopener noreferrer">Code Repository</a>
+      </div>
       <svg id="plot" viewBox="0 0 900 900" role="img" aria-label="Directional coverage plot"></svg>
       <div id="error-metric" class="error-metric" aria-live="polite">
         <div class="error-label">Worst-case directional error</div>
